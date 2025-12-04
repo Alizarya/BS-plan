@@ -1,0 +1,21 @@
+{
+  "name": "bluesky-planner",
+  "version": "1.0.0",
+  "description": "Un plannificateur de post Bluesky assez simple",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "AlizaryAna",
+  "license": "Creative Commons – CC BY-NC 4.0",
+  "dependencies": {
+    "@atproto/api": "^0.18.4",
+    "body-parser": "^2.2.1",
+    "dotenv": "^17.2.3",
+    "express": "^5.2.1",
+    "multer": "^2.0.2"
+  }
+}

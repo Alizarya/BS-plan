@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Bluesky Plannificateur</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://kit.fontawesome.com/aa10eb2a87.js" crossorigin="anonymous"></script>
+</head>
+<body>
+
+<div class="container">
+  <h1>Planifier un post Bluesky</h1>
+
+  <textarea id="text" placeholder="Post ici..."></textarea>
+  <input id="date" type="datetime-local">
+  <input id="alt" placeholder="Description de l'image (alt)">
+  <input id="image" type="file" accept="image/*">
+
+  <button onclick="schedule()">Programmer</button>
+
+  <h2>Posts programmés</h2>
+  <div id="list"></div>
+</div>
+
+<script>
+async function uploadImage(file) {
+  const form = new FormData();
+  form.append("image", file);
+  const res = await fetch("/upload", { method: "POST", body: form });
+  const data = await res.json();
+  return data.path;
+}
+
+async function schedule() {
+  const text = document.getElementById("text").value;
+  const timestamp = new Date(document.getElementById("date").value).getTime();
+  const alt = document.getElementById("alt").value;
+  const file = document.getElementById("image").files[0];
+
+  let path = null;
+  if (file) path = await uploadImage(file);
+
+  await fetch("/schedule", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, timestamp, alt, image: path })
+  });
+
+  loadList();
+}
+
+async function loadList() {
+  const res = await fetch("/list");
+  const data = await res.json();
+
+  document.getElementById("list").innerHTML = data
+  .filter(p => p.timestamp && !isNaN(p.timestamp))
+  .map(p => {
+    const dateStr = new Date(p.timestamp).toLocaleString();
+    const altStr = p.alt || "(pas d'alt)";
+    return `
+      <div class="item" id="post-${p.id}">
+        <strong>${dateStr}</strong><br>
+        ${p.text || ""}<br>
+        <em>${altStr}</em><br>
+        ${p.image ? `<img src="${p.image}" class="thumb">` : ""}<br>
+        <button onclick="editPost('${p.id}')"><i class="fa-solid fa-file-pen"></i> Modifier</button>
+        <button onclick="deletePost('${p.id}')"><i class="fa-solid fa-trash-can"></i> Supprimer</button>
+      </div>
+    `;
+  }).join("");
+
+}
+
+// Supprimer un post
+async function deletePost(id) {
+  if (!confirm("Voulez-vous vraiment supprimer ce post ?")) return;
+
+  await fetch("/edit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id, remove: true })
+  });
+
+  loadList();
+}
+
+// Modifier un post
+async function editPost(id) {
+  const postDiv = document.getElementById(`post-${id}`);
+  const currentText = postDiv.querySelector("br").nextSibling?.textContent || "";
+  const currentAlt = postDiv.querySelector("em")?.textContent || "";
+
+  const text = prompt("Modifier le texte du post", currentText);
+  const alt = prompt("Modifier l'alt de l'image", currentAlt === "(pas d'alt)" ? "" : currentAlt);
+  const dateStr = prompt("Nouvelle date/heure (YYYY-MM-DDTHH:MM)", new Date().toISOString().slice(0,16));
+
+  if (!text || !dateStr) return;
+
+  const timestamp = new Date(dateStr).getTime();
+
+  await fetch("/edit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id, text, alt, timestamp, image: null })
+  });
+
+  loadList();
+}
+
+loadList();
+</script>
+
+</body>
+</html>

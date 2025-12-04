@@ -1,0 +1,18 @@
+# Node modules
+node_modules/
+
+# Fichiers d'environnement
+.env
+
+# Dossier des images uploadées
+uploads/
+
+# Fichiers JSON temporaires
+scheduled.json
+
+# Logs
+*.log
+
+# Système
+.DS_Store
+Thumbs.db
